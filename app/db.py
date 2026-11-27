@@ -66,3 +66,8 @@ def migrate():
 
         finally:
             conn.execute("SELECT pg_advisory_unlock(727001)")
+def close_pool():
+    global _pool
+    if _pool is not None:
+        _pool.close()
+        _pool = None

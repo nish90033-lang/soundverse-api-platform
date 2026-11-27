@@ -1,0 +1,451 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soundverse Developer Platform</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0d12;color:#f4f4f5;font-family:Inter,Arial,sans-serif}
+.container{width:min(1050px,94%);margin:45px auto}
+.brand{font-size:26px;font-weight:800}
+.muted{color:#9297a3}
+.card{background:#141720;border:1px solid #292e3b;border-radius:14px;padding:25px;margin-top:22px}
+input,select{width:100%;padding:12px;margin:8px 0 16px;border:1px solid #343a49;border-radius:8px;background:#0d1018;color:white;font-size:14px}
+button{padding:11px 16px;border:0;border-radius:8px;background:#7565f5;color:white;font-weight:700;cursor:pointer}
+button:hover{background:#6251df}
+button.secondary{background:#303544}
+button.danger{background:#a43f4a}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
+.message{margin-top:15px;padding:13px;border-radius:8px;background:#202536;overflow-wrap:anywhere}
+.error{color:#ff8888}
+.success{color:#80e0a5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:20px}
+.stat{padding:20px;border:1px solid #292e3b;border-radius:12px;background:#10141d;min-width:0}
+.stat strong{display:block;font-size:18px;margin-top:10px;overflow-wrap:anywhere}
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.key-list{display:grid;gap:12px;margin-top:18px}
+.key{border:1px solid #303544;border-radius:10px;padding:16px;background:#10141d}
+.key-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.key-meta{font-size:13px;color:#9297a3;line-height:1.8;margin-top:9px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.badge{display:inline-block;padding:4px 9px;border-radius:20px;background:#293047;font-size:12px}
+.badge.live{background:#45372a;color:#ffd39b}
+.badge.test{background:#263b34;color:#9ae5be}
+.checkbox-row{display:flex;gap:10px;align-items:center;margin:8px 0}
+.checkbox-row input{width:auto;margin:0}
+.secret{background:#0b1019;border:1px solid #7565f5;padding:14px;border-radius:8px;overflow-wrap:anywhere;margin-top:12px}
+a{color:#a99cff}
+hr{border:0;border-top:1px solid #292e3b;margin:22px 0}
+small{color:#9297a3}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="brand">soundverse<span style="color:#9384ff">.</span></div>
+    <p class="muted">Developer platform for AI music generation</p>
+
+    <section id="authView" class="card">
+        <div class="tabs">
+            <button onclick="showForm('login')">Login</button>
+            <button class="secondary" onclick="showForm('signup')">Create account</button>
+        </div>
+
+        <form id="loginForm">
+            <h2>Welcome back</h2>
+            <p class="muted">Sign in to your developer account.</p>
+            <label>Email</label>
+            <input id="loginEmail" type="email" required>
+            <label>Password</label>
+            <input id="loginPassword" type="password" required>
+            <button type="submit">Sign in</button>
+        </form>
+
+        <form id="signupForm" class="hidden">
+            <h2>Create your account</h2>
+            <p class="muted">Start building with Soundverse API.</p>
+            <label>Name</label>
+            <input id="signupName" required maxlength="200">
+            <label>Email</label>
+            <input id="signupEmail" type="email" required>
+            <label>Password</label>
+            <input id="signupPassword" type="password" minlength="8" required>
+            <button type="submit">Create account</button>
+        </form>
+        <div id="authMessage" class="message hidden"></div>
+    </section>
+
+    <section id="dashboardView" class="hidden">
+        <div class="card">
+            <div class="section-heading">
+                <div>
+                    <h2>Developer Dashboard</h2>
+                    <p class="muted">Your Soundverse workspace</p>
+                </div>
+                <button class="secondary" onclick="logout()">Logout</button>
+            </div>
+
+            <div class="stats">
+                <div class="stat">
+                    <span class="muted">Account ID</span>
+                    <strong id="accountId">-</strong>
+                </div>
+                <div class="stat">
+                    <span class="muted">Plan</span>
+                    <strong>Sandbox</strong>
+                </div>
+                <div class="stat">
+                    <span class="muted">User role</span>
+                    <strong id="userRole">-</strong>
+                </div>
+            </div>
+            <p class="muted" id="userEmail"></p>
+        </div>
+
+        <div class="card">
+            <div class="section-heading">
+                <div>
+                    <h2>API Keys</h2>
+                    <p class="muted">Create and manage credentials for your applications.</p>
+                </div>
+                <button onclick="loadKeys()">Refresh keys</button>
+            </div>
+
+            <form id="createKeyForm">
+                <h3>Create API key</h3>
+                <label>Key name</label>
+                <input id="keyName" placeholder="e.g. My development app" maxlength="100" required>
+
+                <label>Environment</label>
+                <select id="keyMode">
+                    <option value="test">Test mode</option>
+                    <option value="live" disabled>Live mode (requires an eligible plan)</option>
+                </select>
+
+                <label>Permissions</label>
+                <div class="checkbox-row">
+                    <input type="checkbox" id="scopeWrite" checked>
+                    <label for="scopeWrite">generations:write</label>
+                </div>
+                <div class="checkbox-row">
+                    <input type="checkbox" id="scopeRead" checked>
+                    <label for="scopeRead">generations:read</label>
+                </div>
+                <button type="submit">Create API key</button>
+            </form>
+
+            <div id="keyMessage" class="message hidden"></div>
+
+            <div id="newSecretPanel" class="card hidden">
+                <h3>New API key created</h3>
+                <p class="success">Copy this secret now. It will not be displayed again.</p>
+                <div class="secret" id="newSecret"></div>
+                <div class="actions">
+                    <button onclick="copySecret()">Copy secret</button>
+                    <button class="secondary" onclick="closeSecret()">Close</button>
+                </div>
+            </div>
+
+            <hr>
+            <h3>Your keys</h3>
+            <div id="keyList" class="key-list">
+                <p class="muted">Loading keys...</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+const authView = document.getElementById("authView");
+const dashboardView = document.getElementById("dashboardView");
+const authMessage = document.getElementById("authMessage");
+const keyMessage = document.getElementById("keyMessage");
+
+let currentSecret = "";
+
+function showMessage(element, message, type = "success") {
+    element.className = "message " + type;
+    element.textContent = message;
+    element.classList.remove("hidden");
+}
+
+function showForm(form) {
+    document.getElementById("loginForm").classList.toggle("hidden", form !== "login");
+    document.getElementById("signupForm").classList.toggle("hidden", form !== "signup");
+    authMessage.classList.add("hidden");
+}
+
+async function api(path, method = "GET", body = null) {
+    const options = {
+        method,
+        credentials: "same-origin",
+        headers: {}
+    };
+
+    if (body !== null) {
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(path, options);
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            data.message || data.detail || data.error?.message ||
+            `Request failed (${response.status}).`
+        );
+    }
+
+    return data;
+}
+
+async function loadDashboard() {
+    try {
+        const user = await api("/v1/auth/me");
+
+        document.getElementById("accountId").textContent = user.account_id;
+        document.getElementById("userRole").textContent = user.role;
+        document.getElementById("userEmail").textContent = user.email;
+
+        authView.classList.add("hidden");
+        dashboardView.classList.remove("hidden");
+
+        await loadKeys();
+    } catch {
+        dashboardView.classList.add("hidden");
+        authView.classList.remove("hidden");
+    }
+}
+
+document.getElementById("signupForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    try {
+        const result = await api("/v1/auth/signup", "POST", {
+            name: document.getElementById("signupName").value,
+            email: document.getElementById("signupEmail").value,
+            password: document.getElementById("signupPassword").value
+        });
+
+        let message = result.message;
+        if (result.verification_url) {
+            message += " Verification link: " + result.verification_url;
+        }
+
+        showMessage(authMessage, message);
+    } catch (error) {
+        showMessage(authMessage, error.message, "error");
+    }
+});
+
+document.getElementById("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    try {
+        await api("/v1/auth/login", "POST", {
+            email: document.getElementById("loginEmail").value,
+            password: document.getElementById("loginPassword").value
+        });
+
+        await loadDashboard();
+    } catch (error) {
+        showMessage(authMessage, error.message, "error");
+    }
+});
+
+async function logout() {
+    try {
+        await api("/v1/auth/logout", "POST");
+        dashboardView.classList.add("hidden");
+        authView.classList.remove("hidden");
+        showForm("login");
+        showMessage(authMessage, "You have been logged out.");
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function loadKeys() {
+    const container = document.getElementById("keyList");
+    container.textContent = "Loading keys...";
+
+    try {
+        const result = await api("/v1/keys");
+        container.replaceChildren();
+
+        if (!result.data || result.data.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "muted";
+            empty.textContent = "No API keys yet. Create your first key above.";
+            container.appendChild(empty);
+            return;
+        }
+
+        for (const key of result.data) {
+            const card = document.createElement("div");
+            card.className = "key";
+
+            const top = document.createElement("div");
+            top.className = "key-top";
+
+            const title = document.createElement("strong");
+            title.textContent = key.name;
+
+            const badge = document.createElement("span");
+            badge.className = "badge " + key.mode;
+            badge.textContent = key.mode.toUpperCase();
+
+            top.append(title, badge);
+
+            const meta = document.createElement("div");
+            meta.className = "key-meta";
+            meta.textContent =
+                `Prefix: ${key.prefix} · Permissions: ${key.scopes.join(", ")}`;
+
+            const status = document.createElement("div");
+            status.className = "key-meta";
+            status.textContent = key.revoked_at
+                ? "Status: Revoked"
+                : key.expires_at
+                    ? "Status: Rotated / expires " + new Date(key.expires_at).toLocaleString()
+                    : "Status: Active";
+
+            const actions = document.createElement("div");
+            actions.className = "actions";
+
+            if (!key.revoked_at && !key.expires_at) {
+                const rotate = document.createElement("button");
+                rotate.className = "secondary";
+                rotate.textContent = "Rotate";
+                rotate.onclick = () => rotateKey(key.id);
+
+                const revoke = document.createElement("button");
+                revoke.className = "danger";
+                revoke.textContent = "Revoke";
+                revoke.onclick = () => revokeKey(key.id);
+
+                actions.append(rotate, revoke);
+            }
+
+            card.append(top, meta, status, actions);
+            container.appendChild(card);
+        }
+    } catch (error) {
+        container.textContent = "Could not load API keys: " + error.message;
+    }
+}
+
+document.getElementById("createKeyForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const scopes = [];
+    if (document.getElementById("scopeWrite").checked) {
+        scopes.push("generations:write");
+    }
+    if (document.getElementById("scopeRead").checked) {
+        scopes.push("generations:read");
+    }
+
+    if (scopes.length === 0) {
+        showMessage(keyMessage, "Select at least one permission.", "error");
+        return;
+    }
+
+    try {
+        const result = await api("/v1/keys", "POST", {
+            name: document.getElementById("keyName").value,
+            mode: document.getElementById("keyMode").value,
+            scopes
+        });
+
+        currentSecret = result.secret;
+        document.getElementById("newSecret").textContent = currentSecret;
+        document.getElementById("newSecretPanel").classList.remove("hidden");
+
+        showMessage(keyMessage, "API key created successfully.");
+        document.getElementById("keyName").value = "";
+
+        await loadKeys();
+    } catch (error) {
+        showMessage(keyMessage, error.message, "error");
+    }
+});
+
+async function revokeKey(id) {
+    if (!confirm("Revoke this API key? Applications using it will stop working.")) {
+        return;
+    }
+
+    try {
+        await api(`/v1/keys/${encodeURIComponent(id)}/revoke`, "POST");
+        showMessage(keyMessage, "API key revoked.");
+        await loadKeys();
+    } catch (error) {
+        showMessage(keyMessage, error.message, "error");
+    }
+}
+
+async function rotateKey(id) {
+    if (!confirm("Rotate this API key? The previous key will expire after its grace period.")) {
+        return;
+    }
+
+    try {
+        const result = await api(
+            `/v1/keys/${encodeURIComponent(id)}/rotate`,
+            "POST",
+            {grace_seconds: 86400}
+        );
+
+        currentSecret = result.secret;
+        document.getElementById("newSecret").textContent = currentSecret;
+        document.getElementById("newSecretPanel").classList.remove("hidden");
+
+        showMessage(keyMessage, "Key rotated. Copy your new secret now.");
+        await loadKeys();
+    } catch (error) {
+        showMessage(keyMessage, error.message, "error");
+    }
+}
+
+async function copySecret() {
+    try {
+        await navigator.clipboard.writeText(currentSecret);
+        showMessage(keyMessage, "Secret copied to clipboard.");
+    } catch {
+        showMessage(keyMessage, "Clipboard access unavailable. Copy the secret manually.", "error");
+    }
+}
+
+function closeSecret() {
+    currentSecret = "";
+    document.getElementById("newSecret").textContent = "";
+    document.getElementById("newSecretPanel").classList.add("hidden");
+}
+
+async function handleVerification() {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+
+    if (!token) return;
+
+    try {
+        const result = await api("/v1/auth/verify-email", "POST", {token});
+        window.history.replaceState({}, "", window.location.pathname);
+        showMessage(authMessage, result.message);
+    } catch (error) {
+        showMessage(authMessage, error.message, "error");
+    }
+}
+
+(async function initialize() {
+    await handleVerification();
+    await loadDashboard();
+})();
+</script>
+</body>
+</html>
